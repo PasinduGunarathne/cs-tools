@@ -1004,6 +1004,24 @@ is keyed by the case id, and `Trigger.Record` is `case`.
   says `notifications.SecurityReportAnalysisLabel`, never S1 or CRITICAL; the
   colours and the Chat mark are S1's. A chain saved before `CaseType` existed
   decodes as a support case. Tests: `paging/security_report_test.go`.
+- **A CRE case chain starts only while the case's Response SLA is running**
+  (`response_sla.go`, decided 2026-12-08 after a prod case: an S1 case answered
+  at 12:05 was converted to a security report at 12:30, the conversion sent
+  `case.created` again, and a fresh chain placed 10 calls up to LEVEL_4).
+  Before a CRE case chain is scheduled -- `case.created` (support case or
+  security report, conversions included) or a severity change -- the engine
+  reads the case's **Response** clock (never workaround or resolution) through
+  `EntityClient.ResponseSLAMet`: `GET /sla-status/clock-state?target=response`,
+  the most recently started Response clock. ACHIEVED or COMPLETED: no chain
+  (INFO `escalation: response SLA already met; no chain`), and on a severity
+  change a running chain carries on as it was. Running, paused, BREACHED (no
+  reply came), CANCELLED or no clock: the chain starts as before. A failed or
+  timed-out lookup (5s) pages (WARN). Only the CRE ladder, only cases: SRE,
+  SME and incidents are not checked. Wired in `main.go` when
+  `CUSTOMER_ENTITY_BASE_URL` is set (`WithResponseSLACheck`); without it every
+  chain starts as before. This service's client id must be allowed to read
+  `/sla-status/clock-state` (an internal caller, as for the SLA engine). Tests:
+  `paging/response_sla_test.go`.
 - **A case on no ABT team** (no CRE team on the case's account, or one that is
   not an ABT) routes by `UnassignedRule` (`U1` by IST day, `U2` at night) unless
   `cre.teams.unassignedLeads` is `rules` (Alert Settings, "Case with no ABT

@@ -142,7 +142,21 @@ func (e *Engine) handleCase(ctx context.Context, env events.Envelope, record []b
 		}
 		t := triggerFromCaseCreated(caseID, p)
 		t.CardThread = notifications.CaseS0ThreadKey(caseID, record)
-		return e.start(ctx, t, false)
+		if !e.admit(ctx, &t) {
+			return nil
+		}
+		// A case already answered -- one converted to a security report
+		// sends case.created again -- gets no CRE chain (response_sla.go).
+		// A redelivery for a chain already running still goes to schedule,
+		// which resumes that chain as before.
+		running, err := e.chainRunning(ctx, caseID)
+		if err != nil {
+			return err
+		}
+		if !running && e.responseSLAMet(ctx, t) {
+			return nil
+		}
+		return e.schedule(ctx, t, false)
 
 	case events.TypeSeverityChanged:
 		var p events.SeverityChangedPayload
@@ -190,6 +204,11 @@ func (e *Engine) handleCase(ctx context.Context, env events.Envelope, record []b
 				"incidentId", caseID, "ladder", ladderName(e.cfg.Kind),
 				"from", p.OldSeverity, "to", p.NewSeverity)
 		case e.admit(ctx, &t):
+			if e.responseSLAMet(ctx, t) {
+				// Already answered: no new CRE chain, and a running one
+				// carries on as it was (response_sla.go).
+				break
+			}
 			// A new chain for the new severity, replacing whatever runs.
 			err = e.schedule(ctx, t, true)
 		case e.pagesSeverity(ctx, t):

@@ -155,5 +155,9 @@ review catches it too.
       priority was switched off returned early and the case never got its notes. Everything it is handed
       matches the ordinary path: the same adoption without the case's product leads kept calling the
       all-products lead.
+- [ ] A new way for a case chain to start (a new trigger, or a path that sends `case.created` again,
+      such as a type conversion) still goes through the CRE Response SLA check: a security-report
+      conversion re-sent `case.created` for an S1 case answered 25 minutes earlier, and a fresh
+      chain called up to LEVEL_4.
 - [ ] Spoken or written text that names a value of the event (a priority, a level) is built from it, not
       fixed: every P1-P3 call said "A P zero GitHub issue".

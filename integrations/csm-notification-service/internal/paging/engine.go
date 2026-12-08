@@ -190,6 +190,9 @@ type Engine struct {
 	// emails sends the rung email (rung_email.go); nil leaves cre.email off.
 	emails       emailSender
 	emailSending RungEmailSending
+	// responseSLACheck gates the CRE case chain on the case's Response SLA
+	// (response_sla.go); nil, the default, leaves the check off.
+	responseSLACheck responseSLAChecker
 	// clock is time.Now unless a test substitutes one; the staleness check
 	// in start is the only thing that reads it, and it has to be testable
 	// against a trigger that is genuinely old.

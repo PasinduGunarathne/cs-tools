@@ -103,6 +103,14 @@ emails name it "Security Report Analysis", never S1, and its cards go to the
 CRE chain's space like any other case's. Service requests, engagements and
 announcements are never phoned.
 
+The customer team's (CRE) call chain is only for a case nobody has answered
+yet. Before it starts, for a new case, a case converted to a security report,
+or a severity change, the case's Response SLA (never its workaround or
+resolution SLA) is checked: if an engineer's public reply has already met it,
+nobody is called, and a chain already running carries on as it was. If the
+check cannot be made, the chain starts as usual. The SRE and specialist (SME)
+calls and incident calls are not affected.
+
 #### 2.1.3 Team-aware alerts: SLA warnings/breaches and customer-frustration alerts
 
 Exactly two kinds of alert look at the case's own team before choosing

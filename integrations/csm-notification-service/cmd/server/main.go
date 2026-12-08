@@ -1376,6 +1376,15 @@ func main() {
 				)
 				escalationEngine.WithCallOutcomeWatcher(callOutcomes)
 
+				// A CRE case chain starts only while the case's Response SLA
+				// is still running (paging/response_sla.go). Needs
+				// entity-service; without it every chain starts as before.
+				// Not assigned when nil: a nil *EntityClient in the interface
+				// would not compare equal to nil.
+				if l.kind == paging.LadderCRE && escalationNotes != nil {
+					escalationEngine.WithResponseSLACheck(escalationNotes)
+				}
+
 				if l.kind == paging.LadderSRE && escalationCfg.SME.Enabled {
 					// The SME page runs on the dispatcher's sre-events
 					// consumer, not on this engine's: the engine ignores
