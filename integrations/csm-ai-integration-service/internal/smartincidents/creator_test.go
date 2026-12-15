@@ -524,6 +524,12 @@ func TestAnalyzeLogsNoAlertContent(t *testing.T) {
 	}
 }
 
+// costTestReply is the cost tests' own model reply: one database group, the third alert left out (so a leftover).
+// It is not shared with the grouping tests, whose fixtures change with the grouping rules.
+const costTestReply = `{"groups":[
+ {"title":"Database outage","summary":"The database is down.","reasoning":"alert-1 is the database.","alert_ids":["alert-1","alert-2"],
+  "root_causes":[{"description":"Database unreachable","confidence_score":95,"evidence":["alert-1"]}]}]}`
+
 func TestEstimateCostUSD(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
@@ -556,7 +562,7 @@ func TestAnalyzeLogsTheEstimatedCost(t *testing.T) {
 	prev := slog.Default()
 	slog.SetDefault(slog.New(slog.NewJSONHandler(&buf, nil)))
 	t.Cleanup(func() { slog.SetDefault(prev) })
-	_, err := newTestAnalyzer(t, &fakeModel{reply: twoGroups}).Analyze(context.Background(),
+	_, err := newTestAnalyzer(t, &fakeModel{reply: costTestReply}).Analyze(context.Background(),
 		request(alert("a1", "m1", StateFiring, 0), alert("a2", "m2", StateFiring, 0), alert("a3", "m3", StateFiring, 0)))
 	if err != nil {
 		t.Fatal(err)
@@ -582,7 +588,7 @@ func TestAnalyzeLogsNoCostForAnUnknownModel(t *testing.T) {
 	prev := slog.Default()
 	slog.SetDefault(slog.New(slog.NewJSONHandler(&buf, nil)))
 	t.Cleanup(func() { slog.SetDefault(prev) })
-	srv := httptest.NewServer(&fakeModel{reply: twoGroups})
+	srv := httptest.NewServer(&fakeModel{reply: costTestReply})
 	t.Cleanup(srv.Close)
 	client := claude.NewClient(claude.Config{APIKey: "test", BaseURL: srv.URL, Timeout: 5 * time.Second})
 	_, err := NewAnalyzer(&client, "claude-something-else", 5*time.Second).Analyze(context.Background(),
